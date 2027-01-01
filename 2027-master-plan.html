@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>2027 Master Plan</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #111214;
+  --surface: #191a1d;
+  --hover: #212327;
+  --line: #2a2c31;
+  --ink: #e9e7e2;
+  --soft: #b6b7ba;
+  --muted: #8b8e95;
+  --blue: #7aa7f0;
+  --amber: #f0a840;
+  --green: #5cc08b;
+  --red: #f2777a;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scrollbar-gutter: stable; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.btn {
+  background: transparent; border: 1px solid var(--line); border-radius: 6px;
+  padding: 5px 11px; font-size: 13px; color: var(--soft); cursor: pointer; white-space: nowrap;
+  text-decoration: none; display: inline-block; line-height: 1.5;
+}
+.btn:hover { background: var(--hover); color: var(--ink); }
+.btn.solid { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.btn[aria-disabled="true"] { opacity: .35; pointer-events: none; }
+
+#alert { background: #3a1d1f; color: #ffc9ca; padding: 9px 24px; font-size: 14px; text-align: center; }
+
+/* Overview */
+.top { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
+.top-in { max-width: 920px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.top h1 { font-size: 18px; font-weight: 650; letter-spacing: -.01em; margin: 0 auto 0 0; }
+.wrap { max-width: 920px; margin: 0 auto; padding: 18px 24px 96px; }
+.summary { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--muted); font-size: 13px; margin: 0 0 14px; padding: 0 12px; }
+.summary span { display: inline-flex; align-items: center; gap: 8px; }
+
+.month { border-bottom: 1px solid var(--line); }
+.month h2 { margin: 0; font-size: inherit; font-weight: inherit; }
+.month-btn {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 15px 12px;
+  background: none; border: 0; text-align: left; cursor: pointer; border-radius: 6px;
+}
+.month-btn:hover { background: var(--surface); }
+.month-name { font-size: 17px; font-weight: 600; margin-right: auto; }
+.chev { width: 16px; height: 16px; color: var(--muted); transition: transform .15s; }
+.month-btn[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.badge { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; border: 1px solid var(--line); border-radius: 99px; padding: 1px 10px; }
+.badge.on { color: var(--ink); background: var(--hover); }
+.days { list-style: none; margin: 0; padding: 0 0 14px; }
+.days li.week { border-top: 1px solid #202226; margin-top: 4px; padding-top: 4px; }
+.day {
+  display: grid; grid-template-columns: 16px 138px minmax(0, 1fr); gap: 14px; align-items: center;
+  padding: 7px 12px; border-radius: 6px; color: inherit; text-decoration: none;
+}
+.day:hover { background: var(--hover); }
+.date { color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.today .date { color: var(--ink); font-weight: 650; }
+.prev { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prev.note { color: var(--muted); }
+.is-done .prev { color: var(--muted); }
+.now { font-size: 12px; color: var(--muted); margin-right: 8px; }
+
+/* Status marks differ in shape as well as colour */
+.mark { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #474a51; display: inline-block; flex: none; position: relative; }
+.mark.progress { border-color: var(--blue); background: linear-gradient(90deg, var(--blue) 50%, transparent 50%); }
+.mark.target { border-color: var(--amber); }
+.mark.target::after { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; background: var(--amber); }
+.mark.done { border-color: var(--green); background: var(--green); }
+.mark.done::after { content: ""; position: absolute; left: 3.2px; top: .8px; width: 3.5px; height: 6.5px; border: solid var(--bg); border-width: 0 1.7px 1.7px 0; transform: rotate(45deg); }
+
+/* Document */
+.bar { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
+.bar-row { max-width: 1040px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 8px; }
+#saved { margin-left: auto; margin-right: 8px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#saved.bad { color: var(--red); }
+.tools { max-width: 864px; margin: 0 auto; padding: 0 24px 9px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.tools button { min-width: 32px; height: 32px; padding: 0 8px; border: 0; border-radius: 5px; background: none; color: var(--soft); cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
+.tools button:hover { background: var(--hover); color: var(--ink); }
+.tools button[aria-pressed="true"] { background: #2b3547; color: #c4d9ff; }
+.tools svg { width: 18px; height: 18px; }
+.tools i.sep { width: 1px; height: 18px; background: var(--line); margin: 0 6px; }
+select { color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font-size: 14px; cursor: pointer; }
+.tools select { height: 32px; margin-right: 6px; }
+
+.sheet { max-width: 816px; min-height: calc(100vh - 150px); margin: 26px auto 72px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 60px 72px 72px; display: flex; flex-direction: column; }
+.sheet h1 { margin: 0; font-size: 14px; font-weight: 500; color: var(--muted); }
+#title { width: 100%; background: none; border: 0; padding: 6px 0; margin: 2px 0 10px; font-size: 30px; line-height: 1.25; font-weight: 680; letter-spacing: -.018em; outline: none; }
+#title::placeholder { color: #6a6d74; }
+.status { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); padding-bottom: 22px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+#editor { flex: 1; min-height: 420px; outline: none; font-size: 16.5px; line-height: 1.7; overflow-wrap: anywhere; position: relative; cursor: text; }
+#editor.blank::before { content: attr(data-ph); position: absolute; inset: 0 0 auto; color: #75787f; pointer-events: none; }
+#editor p, #editor div { margin: 0; }
+#editor h1, #editor h2, #editor h3 { color: var(--ink); line-height: 1.3; letter-spacing: -.01em; }
+#editor h1 { font-size: 26px; font-weight: 680; margin: 26px 0 8px; }
+#editor h2 { font-size: 21px; font-weight: 650; margin: 22px 0 6px; }
+#editor h3 { font-size: 17.5px; font-weight: 650; margin: 18px 0 4px; }
+#editor > :first-child { margin-top: 0; }
+#editor ul, #editor ol { margin: 6px 0; padding-left: 28px; }
+#editor li { margin: 2px 0; }
+#editor blockquote { margin: 10px 0; padding-left: 18px; border-left: 3px solid #44474e; color: var(--soft); }
+#editor hr { border: 0; border-top: 1px solid #3a3d43; margin: 22px 0; }
+#editor a { color: var(--blue); }
+#editor code { font: .88em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #26282d; padding: 2px 5px; border-radius: 4px; }
+#editor pre { font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #131417; padding: 14px 16px; border-radius: 6px; white-space: pre-wrap; }
+#editor table { border-collapse: collapse; margin: 12px 0; }
+#editor td, #editor th { border: 1px solid #3a3d43; padding: 6px 10px; text-align: left; vertical-align: top; }
+#editor li.todo { list-style: none; position: relative; margin-left: -28px; padding-left: 28px; }
+#editor li.todo::before { content: ""; position: absolute; left: 2px; top: .4em; width: 16px; height: 16px; border: 1.5px solid #777b84; border-radius: 4px; cursor: pointer; }
+#editor li.todo.done { color: var(--muted); text-decoration: line-through; }
+#editor li.todo.done::before { background: var(--green); border-color: var(--green); }
+#editor li.todo.done::after { content: ""; position: absolute; left: 7.5px; top: calc(.4em + 2.5px); width: 5px; height: 9px; border: solid var(--bg); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+
+dialog { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 24px; width: min(460px, calc(100vw - 32px)); }
+dialog::backdrop { background: rgba(0,0,0,.6); }
+dialog h2 { margin: 0 0 8px; font-size: 17px; }
+dialog p { margin: 0 0 12px; color: var(--soft); font-size: 14px; }
+dialog .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+
+@media (max-width: 720px) {
+  .top-in { padding: 12px 14px; }
+  .top h1 { flex-basis: 100%; }
+  .wrap { padding: 14px 6px 72px; }
+  .day { gap: 10px; grid-template-columns: 16px 126px minmax(0, 1fr); font-size: 14px; padding: 9px 12px; }
+  .bar-row { padding: 9px 12px; }
+  .wide { display: none; }
+  .tools { padding: 0 10px 8px; }
+  .sheet { margin: 0; border: 0; padding: 26px 20px 60px; }
+  #title { font-size: 25px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="alert" role="alert" hidden></div>
+
+<div id="overview">
+  <header class="top"><div class="top-in">
+    <h1>2027 Master Plan</h1>
+    <button class="btn" id="toggleAll">Expand All</button>
+    <button class="btn" id="export">Export Backup (.json)</button>
+    <button class="btn" id="import">Import Backup (.json)</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div></header>
+  <main class="wrap">
+    <div class="summary">
+      <span><i class="mark"></i>Empty</span>
+      <span><i class="mark progress"></i><span id="nProgress"></span></span>
+      <span><i class="mark target"></i><span id="nTarget"></span></span>
+      <span><i class="mark done"></i><span id="nDone"></span></span>
+    </div>
+    <div id="months"></div>
+  </main>
+</div>
+
+<div id="doc" hidden>
+  <div class="bar">
+    <div class="bar-row">
+      <a class="btn" id="back" href="#">← Back to 2027 Overview</a>
+      <span id="saved" role="status"></span>
+      <a class="btn" id="prevDay" aria-label="Previous day">‹<span class="wide"> Prev</span></a>
+      <a class="btn" id="nextDay" aria-label="Next day"><span class="wide">Next </span>›</a>
+    </div>
+    <div class="tools" role="toolbar" aria-label="Formatting">
+      <select id="block" aria-label="Text style">
+        <option value="p">Normal text</option>
+        <option value="h1">Heading 1</option>
+        <option value="h2">Heading 2</option>
+        <option value="h3">Heading 3</option>
+        <option value="blockquote">Quote</option>
+      </select>
+      <button data-cmd="bold" title="Bold (Ctrl/Cmd+B)" aria-label="Bold"><b>B</b></button>
+      <button data-cmd="italic" title="Italic (Ctrl/Cmd+I)" aria-label="Italic"><em>I</em></button>
+      <button data-cmd="underline" title="Underline (Ctrl/Cmd+U)" aria-label="Underline"><u>U</u></button>
+      <button data-cmd="strikeThrough" title="Strikethrough" aria-label="Strikethrough"><s>S</s></button>
+      <i class="sep"></i>
+      <button data-cmd="todo" title="Checklist, or type [] and a space" aria-label="Checklist"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="5" width="8" height="8" rx="1.5"/><path d="M3.5 9l1.6 1.6L8 7.4M12 9h5"/></svg></button>
+      <button data-cmd="insertUnorderedList" title="Bulleted list, or type - and a space" aria-label="Bulleted list"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 4h10M7 9h10M7 14h10"/><path stroke-width="3" stroke-linecap="round" d="M2.5 4h0M2.5 9h0M2.5 14h0"/></svg></button>
+      <button data-cmd="insertOrderedList" title="Numbered list, or type 1. and a space" aria-label="Numbered list"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7.5 4h9.5M7.5 9h9.5M7.5 14h9.5M1.8 3.2L3 2.4v4M1.5 11.8c.3-1.2 2.5-1 2.3.3-.1.9-1.4 1.5-2.3 2.9h2.6"/></svg></button>
+      <i class="sep"></i>
+      <button data-cmd="link" title="Add link (Ctrl/Cmd+K)" aria-label="Add link">Link</button>
+      <button data-cmd="insertHorizontalRule" title="Divider, or type --- and press Enter" aria-label="Divider">Divider</button>
+      <button data-cmd="clear" title="Clear formatting" aria-label="Clear formatting">Clear</button>
+    </div>
+  </div>
+  <main class="sheet">
+    <h1 id="docDate"></h1>
+    <input id="title" type="text" aria-label="Milestone or objective title" placeholder="Milestone / Objective title" autocomplete="off">
+    <div class="status">
+      <i class="mark" id="docMark"></i>
+      <label for="status">Status</label>
+      <select id="status">
+        <option value="none">None</option>
+        <option value="target">Target Deadline</option>
+        <option value="done">Completed</option>
+      </select>
+    </div>
+    <div id="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Notes" spellcheck="true"
+      data-ph="What needs to be done by this date? Type # for a heading, - for a list, [] for a checklist."></div>
+  </main>
+</div>
+
+<dialog id="importBox">
+  <h2>Import backup</h2>
+  <p id="importInfo"></p>
+  <p>Merge keeps your other days and overwrites any date that is also in the backup. Replace deletes everything here first.</p>
+  <form method="dialog" class="row">
+    <button class="btn" value="cancel">Cancel</button>
+    <button class="btn" value="replace">Replace everything</button>
+    <button class="btn solid" value="merge">Merge</button>
+  </form>
+</dialog>
+
+<script>
+'use strict';
+const YEAR = 2027, PREFIX = 'masterplan2027:';
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+// All 365 dates. Noon avoids any daylight-saving edge.
+const DATES = [];
+for (let d = new Date(YEAR, 0, 1, 12); d.getFullYear() === YEAR; d.setDate(d.getDate() + 1))
+  DATES.push({ key: keyOf(d), m: d.getMonth(), d: d.getDate(), w: d.getDay() });
+const INDEX = new Map(DATES.map((x, i) => [x.key, i]));
+const shortDate = x => `${DOW[x.w].slice(0, 3)}, ${MONTHS[x.m].slice(0, 3)} ${x.d}, ${YEAR}`;
+
+/* ---------- HTML cleaning (pasted, imported and stored content) ---------- */
+const KEEP = new Set('P DIV BR H1 H2 H3 B STRONG I EM U S STRIKE DEL UL OL LI BLOCKQUOTE HR A CODE PRE TABLE THEAD TBODY TR TH TD'.split(' '));
+const DROP = new Set('SCRIPT STYLE HEAD TITLE META LINK TEMPLATE IFRAME OBJECT EMBED SVG MATH NOSCRIPT SELECT TEXTAREA BUTTON'.split(' '));
+const safeUrl = u => /^(https?:|mailto:|tel:)/i.test((u || '').trim());
+const parse = html => new DOMParser().parseFromString(html, 'text/html').body;
+
+function clean(html) {
+  const out = document.createElement('div');
+  const walk = (from, to) => {
+    for (const n of from.childNodes) {
+      if (n.nodeType === 3) { to.append(n.data); continue; }
+      if (n.nodeType !== 1) continue;
+      let tag = n.tagName.toUpperCase();
+      if (DROP.has(tag)) continue;
+      if (/^H[4-6]$/.test(tag)) tag = 'H3';
+      const st = n.style, weight = st ? st.fontWeight : '';
+      // Google Docs wraps whole pastes in <b style="font-weight:normal">
+      const fakeBold = (tag === 'B' || tag === 'STRONG') && (weight === 'normal' || weight === '400');
+      let el = to;
+      const nest = t => { const e = document.createElement(t); el.append(e); el = e; return e; };
+      if (KEEP.has(tag) && !fakeBold && !(tag === 'P' && to.tagName === 'LI')) {
+        if (tag === 'A') { if (safeUrl(n.getAttribute('href'))) nest('a').setAttribute('href', n.getAttribute('href').trim()); }
+        else nest(tag);
+        if (tag === 'LI') {
+          const box = n.querySelector(':scope > input[type=checkbox], :scope > label > input[type=checkbox], :scope > p > input[type=checkbox]');
+          if (n.classList.contains('todo') || box || n.getAttribute('role') === 'checkbox') {
+            const done = n.classList.contains('done') || (box && box.hasAttribute('checked')) || n.getAttribute('aria-checked') === 'true';
+            el.className = done ? 'todo done' : 'todo';
+          }
+        }
+      } else if (tag === 'SPAN' && st) {
+        if (weight === 'bold' || +weight >= 600) nest('b');
+        if (st.fontStyle === 'italic') nest('i');
+        if (/underline/.test(st.textDecoration)) nest('u');
+        if (/line-through/.test(st.textDecoration)) nest('s');
+      }
+      walk(n, el);
+    }
+  };
+  walk(parse(html), out);
+  return out.innerHTML;
+}
+
+/* ---------- Storage: one key per day, so each save stays small ---------- */
+const days = Object.create(null);   // key -> { title, status, html, text }
+const STATUSES = ['none', 'target', 'done'];
+
+function toText(html) {
+  if (!html) return '';
+  const body = parse(html);
+  body.querySelectorAll('p,div,li,h1,h2,h3,blockquote,pre,tr,br').forEach(e => e.after('\n'));
+  return body.textContent.replace(/[ \t\u00a0\u200b]+/g, ' ').split('\n').map(s => s.trim()).filter(Boolean).join('\n');
+}
+function normal(r) {
+  if (!r || typeof r !== 'object') return null;
+  const html = typeof r.html === 'string' ? clean(r.html) : '';
+  const day = {
+    title: typeof r.title === 'string' ? r.title : '',
+    status: STATUSES.includes(r.status) ? r.status : 'none',
+    html, text: toText(html)
+  };
+  return isEmpty(day) ? null : day;
+}
+const hasContent = d => !!d && !!(d.title.trim() || d.text);
+const isEmpty = d => !hasContent(d) && d.status === 'none';
+const stateOf = d => !d ? 'empty' : d.status === 'done' ? 'done' : d.status === 'target' ? 'target' : hasContent(d) ? 'progress' : 'empty';
+const STATE_LABEL = { empty: 'Empty', progress: 'In progress', target: 'Target deadline', done: 'Completed' };
+
+function write(key) {
+  const d = days[key];
+  if (d) localStorage.setItem(PREFIX + key, JSON.stringify({ title: d.title, status: d.status, html: d.html }));
+  else localStorage.removeItem(PREFIX + key);
+}
+function read(key) {
+  let d = null;
+  try { d = normal(JSON.parse(localStorage.getItem(PREFIX + key))); } catch (e) { console.error('Could not read', key, e); }
+  if (d) days[key] = d; else delete days[key];
+}
+function alertBar(msg) { $('alert').textContent = msg; $('alert').hidden = !msg; }
+
+/* ---------- Overview ---------- */
+const rows = {}, monthUI = [];
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+
+function build() {
+  const today = keyOf(new Date());
+  MONTHS.forEach((name, m) => {
+    const sec = el('section', 'month'), h = el('h2'), btn = el('button', 'month-btn'), list = el('ul', 'days');
+    btn.innerHTML = '<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5.5 3l5 5-5 5"/></svg>';
+    const badge = el('span', 'badge');
+    btn.append(el('span', 'month-name', name), badge);
+    list.id = 'month-' + m;
+    btn.setAttribute('aria-controls', list.id);
+    btn.onclick = () => { setOpen(m, list.hidden); syncToggle(); };
+    h.append(btn); sec.append(h, list); $('months').append(sec);
+    monthUI.push({ btn, list, badge });
+    for (const x of DATES.filter(x => x.m === m)) {
+      const li = el('li', x.w === 1 && x.d > 1 ? 'week' : ''), a = el('a', 'day');
+      a.href = '#' + x.key;
+      const mark = el('span', 'mark'), prev = el('span', 'prev');
+      mark.setAttribute('role', 'img');
+      a.append(mark, el('span', 'date', shortDate(x)), prev);
+      if (x.key === today) { a.classList.add('today'); a.setAttribute('aria-current', 'date'); }
+      li.append(a); list.append(li);
+      rows[x.key] = { a, mark, prev };
+    }
+    setOpen(m, m === 0);
+  });
+  syncToggle();
+}
+function setOpen(m, open) {
+  monthUI[m].list.hidden = !open;
+  monthUI[m].btn.setAttribute('aria-expanded', open);
+}
+const allOpen = () => monthUI.every(u => !u.list.hidden);
+function syncToggle() { $('toggleAll').textContent = allOpen() ? 'Collapse All' : 'Expand All'; }
+$('toggleAll').onclick = () => { const open = !allOpen(); monthUI.forEach((_, m) => setOpen(m, open)); syncToggle(); };
+
+function paintRow(key) {
+  const d = days[key], r = rows[key], s = stateOf(d);
+  r.mark.className = 'mark ' + s;
+  r.mark.setAttribute('aria-label', STATE_LABEL[s]);
+  r.mark.title = STATE_LABEL[s];
+  r.a.classList.toggle('is-done', s === 'done');
+  const title = d ? d.title.trim() : '';
+  r.prev.className = title ? 'prev' : 'prev note';
+  r.prev.textContent = title || (d ? d.text.split('\n')[0].slice(0, 200) : '');
+  if (r.a.classList.contains('today')) r.prev.prepend(el('span', 'now', 'Today'));
+}
+function paintCounts() {
+  const per = Array(12).fill(0), n = { empty: 0, progress: 0, target: 0, done: 0 };
+  for (const k in days) { n[stateOf(days[k])]++; if (hasContent(days[k])) per[+k.slice(5, 7) - 1]++; }
+  monthUI.forEach((u, m) => {
+    u.badge.textContent = per[m] === 1 ? '1 day' : per[m] + ' days';
+    u.badge.title = 'Days with notes or objectives';
+    u.badge.classList.toggle('on', per[m] > 0);
+  });
+  $('nProgress').textContent = n.progress + ' in progress';
+  $('nTarget').textContent = n.target + (n.target === 1 ? ' target deadline' : ' target deadlines');
+  $('nDone').textContent = n.done + ' completed';
+}
+function paintAll() { DATES.forEach(x => paintRow(x.key)); paintCounts(); }
+
+/* ---------- Day document ---------- */
+const ed = $('editor');
+let current = null, listScroll = 0;
+const cmd = (name, val) => document.execCommand(name, false, val);
+
+function fill(key) {
+  const d = days[key];
+  $('title').value = d ? d.title : '';
+  $('status').value = d ? d.status : 'none';
+  ed.innerHTML = (d && d.html) || '<p><br></p>';
+  refreshDoc();
+}
+function refreshDoc() {
+  ed.classList.toggle('blank', !ed.textContent && !ed.querySelector('li,hr,table,h1,h2,h3,blockquote,pre') && ed.childElementCount < 2);
+  $('docMark').className = 'mark ' + stateOf(days[current]);
+}
+function route() {
+  const key = location.hash.slice(1), i = INDEX.get(key);
+  if (i === undefined) {
+    const from = current;
+    current = null;
+    $('doc').hidden = true; $('overview').hidden = false;
+    document.title = '2027 Master Plan';
+    if (from) {
+      const m = +from.slice(5, 7) - 1;
+      if (monthUI[m].list.hidden) { setOpen(m, true); syncToggle(); }
+      window.scrollTo(0, listScroll);
+      rows[from].a.focus({ preventScroll: true });
+      const r = rows[from].a.getBoundingClientRect();
+      if (r.top < 80 || r.bottom > innerHeight) rows[from].a.scrollIntoView({ block: 'center' });
+    }
+    return;
+  }
+  if (!current) listScroll = window.scrollY;
+  current = key;
+  const x = DATES[i];
+  $('overview').hidden = true; $('doc').hidden = false;
+  $('docDate').textContent = `${DOW[x.w]}, ${MONTHS[x.m]} ${x.d}, ${YEAR}`;
+  document.title = shortDate(x);
+  for (const [id, y] of [['prevDay', DATES[i - 1]], ['nextDay', DATES[i + 1]]]) {
+    if (y) { $(id).href = '#' + y.key; $(id).removeAttribute('aria-disabled'); }
+    else { $(id).removeAttribute('href'); $(id).setAttribute('aria-disabled', 'true'); }
+  }
+  fill(key);
+  $('saved').className = '';
+  $('saved').textContent = days[key] ? 'Saved' : '';
+  window.scrollTo(0, 0);
+  if (days[key] && days[key].title) {
+    ed.focus({ preventScroll: true });
+    getSelection().selectAllChildren(ed); getSelection().collapseToEnd();
+    window.scrollTo(0, 0);
+  } else $('title').focus();
+  syncTools();
+}
+
+function save() {
+  if (!current) return;
+  const text = toText(ed.innerHTML);
+  const d = { title: $('title').value, status: $('status').value, html: text || ed.querySelector('hr,li') ? ed.innerHTML : '', text };
+  if (isEmpty(d) && !d.html) delete days[current]; else days[current] = d;
+  try {
+    write(current);
+    $('saved').className = '';
+    $('saved').textContent = 'Saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    alertBar('');
+  } catch (e) {
+    $('saved').className = 'bad';
+    $('saved').textContent = 'Not saved';
+    alertBar('The browser refused to save, most likely because its storage is full. Go back to the overview and export a backup before closing this tab.');
+  }
+  refreshDoc(); paintRow(current); paintCounts();
+}
+$('title').addEventListener('input', save);
+$('title').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); ed.focus(); getSelection().collapse(ed.firstChild || ed, 0); }
+});
+$('status').addEventListener('change', save);
+
+/* ---------- Editor behaviour ---------- */
+cmd('defaultParagraphSeparator', 'p');
+cmd('styleWithCSS', false);
+
+function caretNode() {
+  const s = getSelection();
+  return s.rangeCount && ed.contains(s.anchorNode) ? s.anchorNode : null;
+}
+const up = (n, sel) => { const e = n && (n.nodeType === 1 ? n : n.parentElement), f = e && e.closest(sel); return f && f !== ed && ed.contains(f) ? f : null; };
+const blockOf = n => up(n, 'li,h1,h2,h3,blockquote,pre,p,div,td,th');
+
+// Text between the start of the block and the caret
+function beforeCaret(block) {
+  const s = getSelection(), r = document.createRange();
+  r.setStart(block, 0); r.setEnd(s.anchorNode, s.anchorOffset);
+  return r;
+}
+// Some browsers put a new list inside the old paragraph. Lift it out.
+function liftLists() {
+  ed.querySelectorAll('p > ul, p > ol').forEach(list => {
+    const s = getSelection(), { anchorNode: a, anchorOffset: o, focusNode: f, focusOffset: g } = s, p = list.parentNode;
+    if (!p) return;
+    p.replaceWith(...p.childNodes);
+    if (ed.contains(a) && ed.contains(f)) s.setBaseAndExtent(a, o, f, g);
+  });
+}
+function selectedItems() {
+  const s = getSelection();
+  if (!caretNode()) return [];
+  const r = s.getRangeAt(0), own = up(s.anchorNode, 'li');
+  if (r.collapsed) return own ? [own] : [];
+  return [...ed.querySelectorAll('li')].filter(li => r.intersectsNode(li));
+}
+function list(kind) {             // 'todo', 'insertUnorderedList' or 'insertOrderedList'
+  let items = selectedItems();
+  const isTodo = items.length && items.every(li => li.classList.contains('todo'));
+  const real = kind === 'todo' ? 'insertUnorderedList' : kind;
+  if (kind === 'insertUnorderedList' && isTodo) { items.forEach(li => li.removeAttribute('class')); return; }
+  const convert = kind === 'todo' && items.length && !isTodo && items.every(li => li.parentNode.tagName === 'UL');
+  if (!convert) { 
+    cmd(real); liftLists(); items = selectedItems();
+    // Turning a list off can leave bare text behind, so give it a paragraph again
+    if (!items.length && !blockOf(caretNode())) cmd('formatBlock', 'p');
+  }
+  if (kind === 'todo') { if (!isTodo) items.forEach(li => li.classList.add('todo')); }
+  else items.forEach(li => li.removeAttribute('class'));
+}
+function addLink() {
+  const s = getSelection();
+  if (!caretNode()) return;
+  const range = s.getRangeAt(0).cloneRange(), old = up(s.anchorNode, 'a');
+  let url = prompt('Link address (leave blank to remove)', old ? old.getAttribute('href') : 'https://');
+  if (url === null) return;
+  ed.focus(); s.removeAllRanges(); s.addRange(range);
+  url = url.trim();
+  if (old) s.selectAllChildren(old);
+  if (!url || url === 'https://') { cmd('unlink'); return; }
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url;
+  if (!safeUrl(url)) return;
+  if (s.isCollapsed) { const a = document.createElement('a'); a.href = url; a.textContent = url; cmd('insertHTML', a.outerHTML); }
+  else cmd('createLink', url);
+}
+function divider() { cmd('insertHTML', '<hr><p><br></p>'); }
+
+function run(name) {
+  if (!caretNode()) { ed.focus(); getSelection().selectAllChildren(ed); getSelection().collapseToEnd(); }
+  if (name === 'todo' || name.endsWith('List')) list(name);
+  else if (name === 'link') addLink();
+  else if (name === 'insertHorizontalRule') divider();
+  else if (name === 'clear') { cmd('removeFormat'); cmd('unlink'); if (!up(caretNode(), 'li')) cmd('formatBlock', 'p'); }
+  else cmd(name);
+  save(); syncTools();
+}
+document.querySelector('.tools').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+document.querySelector('.tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) run(b.dataset.cmd); });
+
+let lastRange = null;             // the style menu takes focus, so remember the caret
+$('block').addEventListener('change', e => {
+  ed.focus();
+  if (lastRange) { const s = getSelection(); s.removeAllRanges(); s.addRange(lastRange); }
+  cmd('formatBlock', e.target.value); save(); syncTools();
+});
+function syncTools() {
+  const n = caretNode();
+  if (!n) return;
+  lastRange = getSelection().getRangeAt(0).cloneRange();
+  const li = up(n, 'li'), h = up(n, 'h1,h2,h3,blockquote'), todo = !!li && li.classList.contains('todo');
+  $('block').value = h ? h.tagName.toLowerCase() : 'p';
+  document.querySelectorAll('.tools button').forEach(b => {
+    const c = b.dataset.cmd;
+    if (['link', 'clear', 'insertHorizontalRule'].includes(c)) return;
+    const on = c === 'todo' ? todo
+      : c === 'insertUnorderedList' ? !!li && !todo && li.parentNode.tagName === 'UL'
+      : c === 'insertOrderedList' ? !!li && li.parentNode.tagName === 'OL'
+      : document.queryCommandState(c);
+    b.setAttribute('aria-pressed', on);
+  });
+}
+document.addEventListener('selectionchange', () => { if (current) syncTools(); });
+
+// Markdown block markers, applied when space is typed after them
+const MARKERS = [
+  [/^#$/, () => cmd('formatBlock', 'h1')], [/^##$/, () => cmd('formatBlock', 'h2')], [/^###$/, () => cmd('formatBlock', 'h3')],
+  [/^>$/, () => cmd('formatBlock', 'blockquote')],
+  [/^[-*+]$/, () => list('insertUnorderedList')], [/^1[.)]$/, () => list('insertOrderedList')],
+  [/^(?:[-*] ?)?\[ ?\]$/, () => list('todo')],
+  [/^(?:[-*] ?)?\[x\]$/i, () => { list('todo'); selectedItems().forEach(li => li.classList.add('done')); }]
+];
+ed.addEventListener('beforeinput', e => {
+  if (e.inputType !== 'insertText' || e.data !== ' ' || !getSelection().isCollapsed) return;
+  const n = caretNode(), b = blockOf(n);
+  if (b && !/^(P|DIV|LI)$/.test(b.tagName)) return;
+  const r = beforeCaret(b || ed), text = r.toString().replace(/\u00a0/g, ' ');
+  const hit = MARKERS.find(([re]) => re.test(text));
+  if (!hit) return;
+  // Inside a plain bullet only the checkbox marker applies
+  if (b && b.tagName === 'LI' && (!/^\[/.test(text) || b.classList.contains('todo'))) return;
+  e.preventDefault();
+  const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  cmd('delete'); hit[1](); save(); syncTools();
+});
+
+// Inline markdown, applied when the closing mark is typed
+function inlineMarkdown() {
+  const s = getSelection(), n = s.anchorNode;
+  if (!s.isCollapsed || !n || n.nodeType !== 3 || up(n, 'pre,code')) return;
+  const t = n.data.slice(0, s.anchorOffset);
+  for (const [re, tag, mark] of [[/\*\*([^*\s](?:[^*]*[^*\s])?)\*\*$/, 'bold', 2], [/(?:^|[\s(])\*([^*\s](?:[^*]*[^*\s])?)\*$/, 'italic', 1], [/~~([^~\s](?:[^~]*[^~\s])?)~~$/, 'strikeThrough', 2]]) {
+    const m = t.match(re);
+    if (!m) continue;
+    const end = s.anchorOffset;
+    s.setBaseAndExtent(n, end - m[1].length - mark * 2, n, end);
+    cmd('insertText', m[1]);
+    for (let i = 0; i < m[1].length; i++) s.modify('extend', 'backward', 'character');
+    if (!document.queryCommandState(tag)) cmd(tag);
+    s.collapseToEnd();
+    if (document.queryCommandState(tag)) cmd(tag);
+    return;
+  }
+}
+ed.addEventListener('input', e => {
+  if (e.inputType === 'insertText' && (e.data === '*' || e.data === '~')) inlineMarkdown();
+  if (!ed.firstChild) { ed.innerHTML = '<p><br></p>'; getSelection().collapse(ed.firstChild, 0); }
+  if (e.inputType === 'insertParagraph') {
+    const b = blockOf(caretNode());
+    if (b && b.tagName === 'LI') [b, b.previousElementSibling].forEach(li => { if (li && !li.textContent) li.classList.remove('done'); });
+    else if (b && /^H[1-3]$/.test(b.tagName) && !b.textContent && b.previousElementSibling) cmd('formatBlock', 'p');
+  }
+  save();
+});
+
+ed.addEventListener('keydown', e => {
+  if (e.isComposing) return;
+  const mod = e.ctrlKey || e.metaKey, b = blockOf(caretNode()), s = getSelection();
+  if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); run('link'); return; }
+  if (mod && e.key === 'Enter') {
+    const items = selectedItems().filter(li => li.classList.contains('todo'));
+    if (items.length) { e.preventDefault(); items.forEach(li => li.classList.toggle('done')); save(); }
+    return;
+  }
+  if (e.key === 'Tab' && !mod) {
+    if (up(caretNode(), 'li')) {
+      e.preventDefault();
+      const was = selectedItems().map(li => li.className);
+      cmd(e.shiftKey ? 'outdent' : 'indent');
+      selectedItems().forEach((li, i) => { if (was[i]) li.className = was[i]; });
+      save();
+    } else if (!e.shiftKey) { e.preventDefault(); cmd('insertText', '\u2003'); }
+    return;
+  }
+  if (e.key === 'Enter' && !e.shiftKey && b && s.isCollapsed) {
+    if (/^(P|DIV)$/.test(b.tagName) && /^(---|\*\*\*)$/.test(b.textContent)) {
+      e.preventDefault(); s.selectAllChildren(b); cmd('delete'); divider(); save();
+    } else if (up(b, 'blockquote') && !b.textContent) {
+      e.preventDefault(); cmd('formatBlock', 'p'); if (up(caretNode(), 'blockquote')) cmd('outdent'); save();
+    }
+    return;
+  }
+  if (e.key === 'Backspace' && b && s.isCollapsed && /^(H[1-3]|BLOCKQUOTE)$/.test(b.tagName) && !beforeCaret(b).toString()) {
+    e.preventDefault(); cmd('formatBlock', 'p'); save(); syncTools();
+  }
+});
+
+// Checkbox clicks land in the left gutter of the item, on its first line
+function boxAt(e) {
+  const li = e.target.closest && e.target.closest('li.todo');
+  if (!li) return null;
+  const r = li.getBoundingClientRect();
+  return e.clientX - r.left < 25 && e.clientY - r.top < 32 ? li : null;
+}
+ed.addEventListener('mousedown', e => { if (boxAt(e)) e.preventDefault(); });
+ed.addEventListener('click', e => {
+  const li = boxAt(e);
+  if (li) { li.classList.toggle('done'); save(); return; }
+  const a = e.target.closest('a');
+  if (a) { e.preventDefault(); if ((e.ctrlKey || e.metaKey) && safeUrl(a.getAttribute('href'))) window.open(a.href, '_blank', 'noopener'); }
+});
+
+/* ---------- Paste: cleaned HTML, or Markdown converted to rich text ---------- */
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function inline(s) {
+  return s.split(/(`[^`]+`)/).map(part => /^`[^`]+`$/.test(part) ? `<code>${esc(part.slice(1, -1))}</code>` : esc(part)
+    .replace(/\[([^\]]+)\]\(((?:https?:|mailto:)[^)\s]+)\)/g, '<a href="$2">$1</a>')
+    .replace(/\*\*([^*\s](?:[^*]*[^*\s])?)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[\s(])\*([^*\s](?:[^*]*[^*\s])?)\*/g, '$1<i>$2</i>')
+    .replace(/~~([^~]+)~~/g, '<s>$1</s>')).join('');
+}
+const ITEM = /^(\s*)([-*+•]|\d+[.)])\s+(?:\[([ xX]?)\]\s+)?(.*)$/;
+function mdToHtml(src) {
+  const lines = src.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n'), out = [];
+  const items = (i, ind) => {
+    const tag = /\d/.test(lines[i].match(ITEM)[2]) ? 'ol' : 'ul';
+    let h = `<${tag}>`, open = false;
+    while (i < lines.length) {
+      const m = lines[i].match(ITEM);
+      if (!m) break;
+      const w = m[1].replace(/\t/g, '    ').length;
+      if (w < ind) break;
+      if (w > ind + 1 && open) { const [sub, j] = items(i, w); h += sub; i = j; continue; }
+      if ((/\d/.test(m[2]) ? 'ol' : 'ul') !== tag) break;
+      if (open) h += '</li>';
+      h += `<li${m[3] === undefined ? '' : /x/i.test(m[3]) ? ' class="todo done"' : ' class="todo"'}>${inline(m[4])}`;
+      open = true; i++;
+    }
+    return [h + `</li></${tag}>`, i];
+  };
+  for (let i = 0; i < lines.length;) {
+    const l = lines[i]; let m;
+    if (/^\s*```/.test(l)) {
+      const code = []; i++;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]);
+      i++; out.push(`<pre>${esc(code.join('\n'))}</pre>`);
+    } else if ((m = l.match(/^(#{1,6})\s+(.*)$/))) { const n = Math.min(3, m[1].length); out.push(`<h${n}>${inline(m[2])}</h${n}>`); i++; }
+    else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { out.push('<hr>'); i++; }
+    else if ((m = l.match(/^>\s?(.*)$/))) { out.push(`<blockquote>${inline(m[1]) || '<br>'}</blockquote>`); i++; }
+    else if ((m = l.match(ITEM))) { const [h, j] = items(i, m[1].replace(/\t/g, '    ').length); out.push(h); i = j; }
+    else { if (l.trim() || !/^<(h|ul|ol|pre)/.test(out[out.length - 1] || '')) out.push(`<p>${inline(l) || '<br>'}</p>`); i++; }
+  }
+  return out.join('');
+}
+function insertRich(dt) {
+  const html = dt.getData('text/html'), text = dt.getData('text/plain');
+  if (html) cmd('insertHTML', clean(html.replace(/[\r\n]+/g, m => /<pre/i.test(html) ? m : ' ')));
+  else if (/\n/.test(text) || /^(#{1,6}|>|[-*+]|\d+[.)])\s/.test(text)) cmd('insertHTML', mdToHtml(text));
+  else if (text) cmd('insertText', text);
+  liftLists(); save();
+}
+ed.addEventListener('paste', e => { e.preventDefault(); insertRich(e.clipboardData); });
+ed.addEventListener('drop', e => {
+  // Internal drags are left to the browser. Files would navigate away from the page.
+  if (e.dataTransfer.files.length) e.preventDefault();
+});
+ed.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+
+/* ---------- Backup ---------- */
+$('export').onclick = () => {
+  const out = {};
+  for (const x of DATES) { const d = days[x.key]; if (d) out[x.key] = { title: d.title, status: d.status, html: d.html }; }
+  const blob = new Blob([JSON.stringify({ app: '2027-master-plan', version: 1, exportedAt: new Date().toISOString(), days: out }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `2027-master-plan-backup-${keyOf(new Date())}.json`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+};
+$('import').onclick = () => $('file').click();
+let pending = null;
+$('file').onchange = async () => {
+  const f = $('file').files[0];
+  $('file').value = '';
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!data || data.app !== '2027-master-plan' || !data.days || typeof data.days !== 'object') throw new Error('wrong format');
+    pending = {};
+    for (const k of Object.keys(data.days)) if (INDEX.has(k)) { const d = normal(data.days[k]); if (d) pending[k] = d; }
+  } catch (e) {
+    pending = null;
+    alert('That file is not a 2027 Master Plan backup. Nothing was changed.');
+    return;
+  }
+  const n = Object.keys(pending).length, same = Object.keys(pending).filter(k => days[k]).length;
+  $('importInfo').textContent = `${f.name} holds ${n} ${n === 1 ? 'day' : 'days'}. ${same} of them already ${same === 1 ? 'has' : 'have'} something saved here.`;
+  $('importBox').returnValue = 'cancel';
+  $('importBox').showModal();
+};
+$('importBox').addEventListener('close', () => {
+  const mode = $('importBox').returnValue, incoming = pending;
+  pending = null;
+  if (!incoming || (mode !== 'merge' && mode !== 'replace')) return;
+  const before = { ...days };
+  const apply = next => {
+    for (const k of new Set([...Object.keys(days), ...Object.keys(next)])) if (!next[k]) { delete days[k]; write(k); }
+    for (const k in next) { days[k] = next[k]; write(k); }
+  };
+  try { apply(mode === 'replace' ? incoming : { ...before, ...incoming }); alertBar(''); }
+  catch (e) {
+    try { apply(before); } catch (e2) { console.error(e2); }
+    alert('The browser could not store this backup, most likely because its storage is full. Your previous data was put back.');
+  }
+  paintAll();
+});
+
+/* ---------- Start ---------- */
+// Keep several open tabs in step with each other
+window.addEventListener('storage', e => {
+  if (e.key === null) DATES.forEach(x => read(x.key));
+  else if (e.key.startsWith(PREFIX) && INDEX.has(e.key.slice(PREFIX.length))) read(e.key.slice(PREFIX.length));
+  else return;
+  paintAll();
+  if (current && (e.key === null || e.key === PREFIX + current)) fill(current);
+});
+window.addEventListener('hashchange', route);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && current && !e.isComposing) location.hash = ''; });
+
+build();
+try { DATES.forEach(x => { if (localStorage.getItem(PREFIX + x.key) !== null) read(x.key); }); }
+catch (e) { alertBar('This browser is blocking local storage, so nothing you write here will be kept.'); }
+paintAll();
+route();
+</script>
+</body>
+</html>
